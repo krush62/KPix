@@ -214,6 +214,47 @@ bool isPointInPolygon({required final CoordinateSetI point, required final List<
 }
 
 
+typedef PixelRow = ({int y, int left, int right});
+
+/// The pixels whose centers lie inside the ellipse filling the box from [start]
+/// to [end], as one run per row. Rows without any are left out.
+List<PixelRow> getEllipseRows({required final CoordinateSetI start, required final CoordinateSetI end})
+{
+  final double centerX = (start.x + end.x + 1) / 2.0;
+  final double centerY = (start.y + end.y + 1) / 2.0;
+  final double radiusX = (end.x - start.x + 1) / 2.0;
+  final double radiusY = (end.y - start.y + 1) / 2.0;
+  //first column of the right half; the left half mirrors it
+  final int middle = (start.x + end.x + 1) >> 1;
+  final List<PixelRow> rows = <PixelRow>[];
+  for (int y = start.y; y <= end.y; y++)
+  {
+    final double dy = (y + 0.5) - centerY;
+    final double rowTerm = (dy * dy) / (radiusY * radiusY);
+    bool isInside(final int x)
+    {
+      final double dx = (x + 0.5) - centerX;
+      return (dx * dx) / (radiusX * radiusX) + rowTerm <= 1;
+    }
+    //estimated, then settled with the exact test
+    int right = max(middle - 1, min(end.x, (centerX + radiusX * sqrt(max(0.0, 1 - rowTerm)) - 0.5).floor()));
+    while (right < end.x && isInside(right + 1))
+    {
+      right++;
+    }
+    while (right >= middle && !isInside(right))
+    {
+      right--;
+    }
+    if (right >= middle)
+    {
+      rows.add((y: y, left: start.x + end.x - right, right: right));
+    }
+  }
+  return rows;
+}
+
+
 /// Returns a map from old indices to new indices.
 HashMap<int, int> remapIndices({required final int oldLength, required final int newLength})
 {

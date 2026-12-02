@@ -40,6 +40,7 @@ void main() {
   testRgb2lab();
   testDeltaE();
   testIsPointInPolygon();
+  testEllipseRows();
   testArgbToRgba();
   testIntToBytes();
   testFormatDimension();
@@ -515,6 +516,67 @@ void testIsPointInPolygon()
       final CoordinateSetI p = CoordinateSetI(x: 5, y: 0.000001.round());
 
       expect(isPointInPolygon(point: p, polygon: triangle, epsilon: 1e-3), isTrue);
+    });
+  });
+}
+
+/// Every pixel of the box whose center lies inside the ellipse, tested one by one.
+Set<CoordinateSetI> _ellipsePixelsOneByOne({required final CoordinateSetI start, required final CoordinateSetI end})
+{
+  final double centerX = (start.x + end.x + 1) / 2.0;
+  final double centerY = (start.y + end.y + 1) / 2.0;
+  final double radiusX = (end.x - start.x + 1) / 2.0;
+  final double radiusY = (end.y - start.y + 1) / 2.0;
+  return <CoordinateSetI>{
+    for (int x = start.x; x <= end.x; x++)
+      for (int y = start.y; y <= end.y; y++)
+        if (((x + 0.5) - centerX) * ((x + 0.5) - centerX) / (radiusX * radiusX) + ((y + 0.5) - centerY) * ((y + 0.5) - centerY) / (radiusY * radiusY) <= 1) CoordinateSetI(x: x, y: y),
+  };
+}
+
+void testEllipseRows()
+{
+  group('getEllipseRows', () {
+    test('a 8x6 box', () {
+      expect(getEllipseRows(start: CoordinateSetI(x: 0, y: 0), end: CoordinateSetI(x: 7, y: 5)), <PixelRow>[
+        (y: 0, left: 2, right: 5),
+        (y: 1, left: 1, right: 6),
+        (y: 2, left: 0, right: 7),
+        (y: 3, left: 0, right: 7),
+        (y: 4, left: 1, right: 6),
+        (y: 5, left: 2, right: 5),
+      ]);
+    });
+
+    test('leaves out the rows of a thin box that no pixel center reaches', () {
+      final List<PixelRow> rows = getEllipseRows(start: CoordinateSetI(x: 0, y: 0), end: CoordinateSetI(x: 1, y: 29));
+
+      expect(rows.first.y, greaterThan(0));
+      expect(rows.last.y, lessThan(29));
+    });
+
+    test('matches testing every pixel, for every size and on either side of zero', () {
+      final List<String> problems = <String>[];
+      for (final CoordinateSetI origin in <CoordinateSetI>[CoordinateSetI(x: 0, y: 0), CoordinateSetI(x: -7, y: -3), CoordinateSetI(x: -20, y: 5)])
+      {
+        for (int width = 1; width <= 24; width++)
+        {
+          for (int height = 1; height <= 24; height++)
+          {
+            final CoordinateSetI end = CoordinateSetI(x: origin.x + width - 1, y: origin.y + height - 1);
+            final Set<CoordinateSetI> fromRows = <CoordinateSetI>{
+              for (final PixelRow row in getEllipseRows(start: origin, end: end))
+                for (int x = row.left; x <= row.right; x++) CoordinateSetI(x: x, y: row.y),
+            };
+            final Set<CoordinateSetI> oneByOne = _ellipsePixelsOneByOne(start: origin, end: end);
+            if (fromRows.length != oneByOne.length || !fromRows.containsAll(oneByOne))
+            {
+              problems.add("${width}x$height at $origin");
+            }
+          }
+        }
+      }
+      expect(problems, isEmpty);
     });
   });
 }

@@ -178,24 +178,13 @@ class SelectionState with ChangeNotifier
       }
       else if (selectShape == SelectShape.ellipse)
       {
-        final Set<CoordinateSetI> coords = <CoordinateSetI>{};
-        final double centerX = (start.x + end.x + 1) / 2.0;
-        final double centerY = (start.y + end.y + 1) / 2.0;
-        final double radiusX = (end.x - start.x + 1) / 2.0;
-        final double radiusY = (end.y - start.y + 1) / 2.0;
-
-        for (int x = start.x; x <= end.x; x++)
+        for (final PixelRow row in getEllipseRows(start: start, end: end))
         {
-          for (int y = start.y; y <= end.y; y++)
+          if (row.y >= 0 && row.y < _canvasState.canvasSize.y)
           {
-            if (x >= 0 && x < _canvasState.canvasSize.x && y >= 0 && y < _canvasState.canvasSize.y)
+            for (int x = max(row.left, 0); x <= min(row.right, _canvasState.canvasSize.x - 1); x++)
             {
-              final double dx = (x + 0.5) - centerX;
-              final double dy = (y + 0.5) - centerY;
-              if ((dx * dx) / (radiusX * radiusX) + (dy * dy) / (radiusY * radiusY) <= 1)
-              {
-                coords.add(CoordinateSetI(x: x, y: y));
-              }
+              coords.add(CoordinateSetI(x: x, y: row.y));
             }
           }
         }

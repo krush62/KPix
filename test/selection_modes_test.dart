@@ -92,12 +92,16 @@ class _OutlineCanvas implements Canvas
 {
   final List<Rect> rects = <Rect>[];
   final List<Rect> ovals = <Rect>[];
+  final List<Path> paths = <Path>[];
 
   @override
   void drawRect(final Rect rect, final Paint paint) => rects.add(rect);
 
   @override
   void drawOval(final Rect rect, final Paint paint) => ovals.add(rect);
+
+  @override
+  void drawPath(final Path path, final Paint paint) => paths.add(path);
 
   @override
   dynamic noSuchMethod(final Invocation invocation) => super.noSuchMethod(invocation);
@@ -611,9 +615,39 @@ void main()
           painter.drawCursorOutline(drawParams: toolParams(layer: layer, cursor: cursor, primaryDown: true, pressStart: start, canvas: canvas));
 
           expect(canvas.rects, shape == SelectShape.rectangle ? <Rect>[box, box] : isEmpty);
-          expect(canvas.ovals, shape == SelectShape.ellipse ? <Rect>[box, box] : isEmpty);
+          expect(canvas.ovals, isEmpty);
+          expect(canvas.paths, hasLength(shape == SelectShape.ellipse ? 2 : 0));
         });
       }
+
+      _selectionTest("of an ellipse runs around exactly the pixels it selects", (final ProjectSession projectSession, final DrawingLayerState layer) async
+      {
+        final SelectionPainter painter = _painter();
+        _options.shape.value = SelectShape.ellipse;
+        final _OutlineCanvas canvas = _OutlineCanvas();
+        final CoordinateSetI farCorner = CoordinateSetI(x: 7, y: 4);
+
+        painter.calculate(drawParams: toolParams(layer: layer, cursor: start, primaryDown: true, pressStart: start));
+        painter.calculate(drawParams: toolParams(layer: layer, cursor: farCorner, primaryDown: true, pressStart: start));
+        painter.drawCursorOutline(drawParams: toolParams(layer: layer, cursor: farCorner, primaryDown: true, pressStart: start, canvas: canvas));
+        _select(x0: start.x, y0: start.y, x1: farCorner.x, y1: farCorner.y, shape: SelectShape.ellipse);
+
+        final Path outline = canvas.paths.first;
+        final Set<CoordinateSetI> enclosed = <CoordinateSetI>{
+          for (int x = 0; x < _canvasSize.x; x++)
+            for (int y = 0; y < _canvasSize.y; y++)
+              if (outline.contains(screenPosOf(coord: CoordinateSetI(x: x, y: y)))) CoordinateSetI(x: x, y: y),
+        };
+        expect(patternOf(coords: enclosed, size: _canvasSize), _selectedPattern());
+        expect(_selectedPattern(), <String>[
+          "........",
+          "..#####.",
+          ".#######",
+          ".#######",
+          "..#####.",
+          "........",
+        ]);
+      });
     });
 
     group("polygon", ()

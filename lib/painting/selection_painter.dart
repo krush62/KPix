@@ -254,10 +254,7 @@ class SelectionPainter extends IToolPainter
         //ELLIPSE
         else if (options.shape.value == SelectShape.ellipse)
         {
-          drawParams.canvas.drawOval(Rect.fromLTRB(cursorStartPos.x, cursorStartPos.y, cursorEndPos.x, cursorEndPos.y), drawParams.paint);
-          drawParams.paint.strokeWidth = painterOptions.selectionStrokeWidthSmall;
-          drawParams.paint.color = whiteToolAlphaColor;
-          drawParams.canvas.drawOval(Rect.fromLTRB(cursorStartPos.x, cursorStartPos.y, cursorEndPos.x, cursorEndPos.y), drawParams.paint);
+          strokeOutline(drawParams: drawParams, path: _ellipseOutline(offset: drawParams.offset, pixelSize: effPxlSize));
         }
       }
 
@@ -316,6 +313,26 @@ class SelectionPainter extends IToolPainter
       }
     }
 
+  }
+
+  /// Runs along the edges of the pixels the ellipse will select.
+  Path _ellipseOutline({required final Offset offset, required final double pixelSize})
+  {
+    final List<PixelRow> rows = getEllipseRows(start: selectionStart, end: selectionEnd);
+    final Path path = Path();
+    void corner(final int x, final int y) => path.lineTo(offset.dx + x * pixelSize, offset.dy + y * pixelSize);
+    path.moveTo(offset.dx + rows.first.left * pixelSize, offset.dy + rows.first.y * pixelSize);
+    for (final PixelRow row in rows)
+    {
+      corner(row.right + 1, row.y);
+      corner(row.right + 1, row.y + 1);
+    }
+    for (final PixelRow row in rows.reversed)
+    {
+      corner(row.left, row.y + 1);
+      corner(row.left, row.y);
+    }
+    return path..close();
   }
 
   @override

@@ -90,9 +90,12 @@ class _ProjectManagerEntryWidgetState extends State<ProjectManagerEntryWidget>
               children: <Widget>[
                 Expanded(
                   child: Center(
-                    child: Text(
-                      widget.entryData.name,
-                      style: Theme.of(context).textTheme.titleSmall!.apply(color: Theme.of(context).primaryColorLight),
+                    child: Tooltip(
+                      message: widget.entryData.name,
+                      child: Text(
+                        widget.entryData.name,
+                        style: Theme.of(context).textTheme.titleSmall!.apply(color: Theme.of(context).primaryColorLight),
+                      ),
                     ),
                   ),
                 ),

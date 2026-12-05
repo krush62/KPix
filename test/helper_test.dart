@@ -309,6 +309,30 @@ void testAngleCalculation()
       expect(calculateAngle(startPos: start, endPos: end), closeTo(45.0, 0.0001));
     });
   });
+
+  group('lineLength', () {
+    test('a straight line is as long as its pixel count', () {
+      expect(lineLength(startPos: CoordinateSetI(x: 3, y: 3), endPos: CoordinateSetI(x: 3, y: 3)), 1.0);
+      expect(lineLength(startPos: CoordinateSetI(x: 2, y: 4), endPos: CoordinateSetI(x: 6, y: 4)), closeTo(5.0, 1e-9));
+      expect(lineLength(startPos: CoordinateSetI(x: 2, y: 4), endPos: CoordinateSetI(x: 2, y: -5)), closeTo(10.0, 1e-9));
+    });
+
+    test('a diagonal line reaches from corner to corner', () {
+      expect(lineLength(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: -3, y: 3)), closeTo(4 * sqrt(2), 1e-9));
+    });
+
+    test('a slanted line adds a pixel projected onto it to the distance of the end pixels', () {
+      //2:1 over 6x3 pixels: centers 5,2 apart, a pixel spans cos + sin along it
+      final double angle = atan2(2, 5);
+      expect(lineLength(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: 5, y: 2)), closeTo(sqrt(29) + cos(angle) + sin(angle), 1e-9));
+      expect(lineLength(startPos: CoordinateSetI(x: 5, y: 2), endPos: CoordinateSetI(x: 0, y: 0)), closeTo(sqrt(29) + cos(angle) + sin(angle), 1e-9));
+    });
+  });
+
+  test('boxDiagonal is the diagonal of the pixels the box covers', () {
+    expect(boxDiagonal(width: 3, height: 4), closeTo(5.0, 1e-9));
+    expect(boxDiagonal(width: 1, height: 1), closeTo(sqrt(2), 1e-9));
+  });
 }
 
 void testRgb2lab()

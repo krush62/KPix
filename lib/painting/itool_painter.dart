@@ -240,12 +240,14 @@ abstract class IToolPainter
     statusBarData.angle = null;
   }
 
-  void setLineStatusBarData({required final CoordinateSetI startPos, required final CoordinateSetI endPos})
+  /// Measures the line from pixel [startPos] to pixel [endPos]; a snapped line passes the [angle] of its pattern.
+  void setLineStatusBarData({required final CoordinateSetI startPos, required final CoordinateSetI endPos, final double? angle})
   {
     final int width = (endPos.x - startPos.x).abs() + 1;
     final int height = (endPos.y - startPos.y).abs() + 1;
-    statusBarData.aspectRatio = statusBarData.diagonal = statusBarData.dimension = CoordinateSetI(x: width, y: height);
-    statusBarData.angle = startPos;
+    statusBarData.aspectRatio = statusBarData.dimension = CoordinateSetI(x: width, y: height);
+    statusBarData.diagonal = lineLength(startPos: startPos, endPos: endPos);
+    statusBarData.angle = angle ?? calculateAngle(startPos: startPos, endPos: endPos);
   }
 
   /// Writes [pixels] into the floating selection if there is one, into [layer] otherwise.

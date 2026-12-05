@@ -89,7 +89,7 @@ void _expectLine({required final CursorInfo? info, required final int width, req
 {
   expect(info, isNotNull);
   expect(info!.dimension, isNull);
-  expect(info.length, closeTo(sqrt(width * width + height * height), 1e-9));
+  expect(info.length, closeTo(lineLength(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: width - 1, y: height - 1)), 1e-9));
   expect(info.angle, closeTo(angle, 1e-9));
 }
 
@@ -111,6 +111,15 @@ void main()
     test("a line is measured like the status bar measures it", () {
       final CursorInfo info = CursorInfo.line(startPos: CoordinateSetI(x: 2, y: 2), endPos: CoordinateSetI(x: 10, y: 6));
       _expectLine(info: info, width: 9, height: 5, angle: _degrees(dx: 8, dy: 4));
+    });
+
+    test("a straight line is as long as its pixel count", () {
+      expect(CursorInfo.line(startPos: CoordinateSetI(x: 2, y: 2), endPos: CoordinateSetI(x: 6, y: 2)).length, closeTo(5.0, 1e-9));
+    });
+
+    test("a snapped line keeps the angle of its pattern", () {
+      final CursorInfo info = CursorInfo.line(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: 5, y: 2), angle: _degrees(dx: 2, dy: 1));
+      _expectLine(info: info, width: 6, height: 3, angle: _degrees(dx: 2, dy: 1));
     });
   });
 
@@ -151,9 +160,9 @@ void main()
       await withProject(tester: tester, canvasSize: _canvasSize, body: (final ProjectSession projectSession) async {
         GetIt.I.get<ToolOptions>().lineOptions.integerAspectRatio.value = true;
         final LinePainter painter = await startedLine();
-        //8:5 snaps to the 2:1 pattern
+        //8:5 snaps to the 2:1 pattern, drawn as five steps from (2,2) to (11,6)
         final CursorInfo? info = _step(painter: painter, cursor: CoordinateSetI(x: 10, y: 7), primaryDown: false);
-        _expectLine(info: info, width: 9, height: 5, angle: _degrees(dx: 2, dy: 1));
+        _expectLine(info: info, width: 10, height: 5, angle: _degrees(dx: 2, dy: 1));
         await settle();
       },);
     });

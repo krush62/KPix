@@ -566,7 +566,8 @@ class ShapePainter extends IToolPainter
       {
         final int width = (_selectionStart.x - _selectionEnd.x).abs() + 1;
         final int height = (_selectionStart.y - _selectionEnd.y).abs() + 1;
-        statusBarData.aspectRatio = statusBarData.diagonal = statusBarData.dimension = CoordinateSetI(x: width, y: height);
+        statusBarData.aspectRatio = statusBarData.dimension = CoordinateSetI(x: width, y: height);
+        statusBarData.diagonal = boxDiagonal(width: width, height: height);
       }
     }
   }

@@ -16,8 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:math';
-
 import 'package:kpix/models/status_bar_data.dart';
 import 'package:kpix/util/helpers/format_helper.dart';
 import 'package:kpix/util/helpers/geometry_helper.dart';
@@ -73,10 +71,10 @@ class StatusBarState
     statusBarToolDimensionString.value = null;
   }
 
-  void setStatusBarToolDiagonal(final int width, final int height)
+  void setStatusBarToolDiagonal(final double diagonal)
   {
-    final double result = sqrt((width * width).toDouble() + (height * height).toDouble());
-    statusBarToolDiagonalString.value = result.toStringAsFixed(1);  }
+    statusBarToolDiagonalString.value = diagonal.toStringAsFixed(1);
+  }
 
   void hideStatusBarToolDiagonal()
   {
@@ -96,9 +94,8 @@ class StatusBarState
     statusBarToolAspectRatioString.value = null;
   }
 
-  void setStatusBarToolAngle({required final CoordinateSetI startPos, required final CoordinateSetI endPos})
+  void setStatusBarToolAngle({required final double angle})
   {
-    final double angle = calculateAngle(startPos: startPos, endPos: endPos);
     statusBarToolAngleString.value = "${angle.toStringAsFixed(1)}°";
   }
 
@@ -129,7 +126,7 @@ class StatusBarState
 
     if (statusBarData.diagonal != null)
     {
-      setStatusBarToolDiagonal(statusBarData.diagonal!.x, statusBarData.diagonal!.y);
+      setStatusBarToolDiagonal(statusBarData.diagonal!);
     }
     else
     {
@@ -145,9 +142,9 @@ class StatusBarState
       hideStatusBarToolAspectRatio();
     }
 
-    if (statusBarData.angle != null && statusBarData.cursorPos != null)
+    if (statusBarData.angle != null)
     {
-      setStatusBarToolAngle(startPos: statusBarData.angle!, endPos: statusBarData.cursorPos!);
+      setStatusBarToolAngle(angle: statusBarData.angle!);
     }
     else
     {

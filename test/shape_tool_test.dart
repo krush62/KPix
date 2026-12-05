@@ -765,6 +765,7 @@ void main()
 
       expect(painter.statusBarData.cursorPos, end);
       expect(painter.statusBarData.dimension, CoordinateSetI(x: 5, y: 3));
+      expect(painter.statusBarData.diagonal, closeTo(boxDiagonal(width: 5, height: 3), 1e-9), reason: "a shape shows the diagonal of its box");
       expect(painter.getCursorInfo(drawParams: params)!.dimension, CoordinateSetI(x: 5, y: 3));
     });
 

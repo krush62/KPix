@@ -435,6 +435,25 @@ class LinePainter extends IToolPainter
     return points;
   }
 
+  /// The first and last pixel of the line [calculate] draws for [cursorPos] (a curve gives its chord), and the angle of a snapped line's pattern.
+  (CoordinateSetI, CoordinateSetI, double?) _drawnLine({required final CoordinateSetI cursorPos})
+  {
+    if (_dragStarted && _lineEndPos1 != _lineEndPos2)
+    {
+      return (_lineStartPos, _lineEndPos1, null);
+    }
+    CoordinateSetI endPos = cursorPos;
+    double? angle;
+    if (_options.integerAspectRatio.value)
+    {
+      (end: endPos, angle: angle) = getIntegerRatioLineEnd(startPos: _lineStartPos, endPos: cursorPos, angles: _options.angles);
+    }
+    final CoordinateSetI startPos = _hotkeyManager.shiftIsPressed ?
+      CoordinateSetI(x: _lineStartPos.x + (_lineStartPos.x - endPos.x), y: _lineStartPos.y + (_lineStartPos.y - endPos.y)) :
+      _lineStartPos;
+    return (startPos, endPos, angle);
+  }
+
   @override
   void setStatusBarData({required final DrawingParameters drawParams})
   {
@@ -444,7 +463,8 @@ class LinePainter extends IToolPainter
       statusBarData.cursorPos = drawParams.cursorPosNorm;
       if (_lineStarted)
       {
-        setLineStatusBarData(startPos: _lineStartPos, endPos: drawParams.cursorPosNorm!);
+        final (CoordinateSetI startPos, CoordinateSetI endPos, double? angle) = _drawnLine(cursorPos: drawParams.cursorPosNorm!);
+        setLineStatusBarData(startPos: startPos, endPos: endPos, angle: angle);
       }
     }
   }
@@ -456,18 +476,8 @@ class LinePainter extends IToolPainter
     {
       return null;
     }
-    //a curve shows its chord
-    if (_dragStarted && _lineEndPos1 != _lineEndPos2)
-    {
-      return CursorInfo.line(startPos: _lineStartPos, endPos: _lineEndPos1);
-    }
-    final CoordinateSetI endPos = _options.integerAspectRatio.value ?
-      getIntegerRatioSnappedPoint(startPos: _lineStartPos, endPos: drawParams.cursorPosNorm!, angles: _options.angles) :
-      drawParams.cursorPosNorm!;
-    final CoordinateSetI startPos = _hotkeyManager.shiftIsPressed ?
-      CoordinateSetI(x: _lineStartPos.x + (_lineStartPos.x - endPos.x), y: _lineStartPos.y + (_lineStartPos.y - endPos.y)) :
-      _lineStartPos;
-    return CursorInfo.line(startPos: startPos, endPos: endPos);
+    final (CoordinateSetI startPos, CoordinateSetI endPos, double? angle) = _drawnLine(cursorPos: drawParams.cursorPosNorm!);
+    return CursorInfo.line(startPos: startPos, endPos: endPos, angle: angle);
   }
 
   @override

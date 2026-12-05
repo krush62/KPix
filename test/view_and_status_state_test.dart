@@ -170,17 +170,17 @@ void main()
 
     test("rounds the diagonal to one digit", ()
     {
-      state.setStatusBarToolDiagonal(3, 4);
+      state.setStatusBarToolDiagonal(5.0);
       expect(state.statusBarToolDiagonalString.value, "5.0");
 
-      state.setStatusBarToolDiagonal(1, 1);
+      state.setStatusBarToolDiagonal(1.41421);
       expect(state.statusBarToolDiagonalString.value, "1.4");
     });
 
-    test("measures the angle from the start to the end", ()
+    test("rounds the angle to one digit", ()
     {
-      state.setStatusBarToolAngle(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: 5, y: 0));
-      expect(state.statusBarToolAngleString.value, "0.0°");
+      state.setStatusBarToolAngle(angle: 26.56505);
+      expect(state.statusBarToolAngleString.value, "26.6°");
     });
 
     group("after a tool has painted", ()
@@ -190,9 +190,9 @@ void main()
         final StatusBarData data = StatusBarData()
           ..cursorPos = CoordinateSetI(x: 5, y: 0)
           ..dimension = CoordinateSetI(x: 6, y: 1)
-          ..diagonal = CoordinateSetI(x: 3, y: 4)
+          ..diagonal = 5.0
           ..aspectRatio = CoordinateSetI(x: 4, y: 2)
-          ..angle = CoordinateSetI(x: 0, y: 0);
+          ..angle = 0.0;
 
         state.updateFromPaint(statusBarData: data);
 
@@ -208,9 +208,9 @@ void main()
         state.updateFromPaint(statusBarData: StatusBarData()
           ..cursorPos = CoordinateSetI(x: 5, y: 0)
           ..dimension = CoordinateSetI(x: 6, y: 1)
-          ..diagonal = CoordinateSetI(x: 3, y: 4)
+          ..diagonal = 5.0
           ..aspectRatio = CoordinateSetI(x: 4, y: 2)
-          ..angle = CoordinateSetI(x: 0, y: 0),);
+          ..angle = 0.0,);
 
         state.updateFromPaint(statusBarData: StatusBarData());
 
@@ -218,13 +218,6 @@ void main()
         expect(state.statusBarToolDimensionString.value, isNull);
         expect(state.statusBarToolDiagonalString.value, isNull);
         expect(state.statusBarToolAspectRatioString.value, isNull);
-        expect(state.statusBarToolAngleString.value, isNull);
-      });
-
-      test("has no angle without a cursor", ()
-      {
-        state.updateFromPaint(statusBarData: StatusBarData()..angle = CoordinateSetI(x: 0, y: 0));
-
         expect(state.statusBarToolAngleString.value, isNull);
       });
     });

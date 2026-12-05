@@ -16,8 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'dart:math';
-
 import 'package:kpix/util/helpers/geometry_helper.dart';
 
 /// The measurements a tool reports while it is being dragged.
@@ -25,9 +23,10 @@ class StatusBarData
 {
   CoordinateSetI? cursorPos;
   CoordinateSetI? dimension;
-  CoordinateSetI? diagonal;
+  /// A box's diagonal or a line's length.
+  double? diagonal;
   CoordinateSetI? aspectRatio;
-  CoordinateSetI? angle;
+  double? angle;
 }
 
 /// The measurements a tool shows next to the cursor while it is in use.
@@ -43,14 +42,10 @@ class CursorInfo
       length = null,
       angle = null;
 
-  /// Length and angle of a line, measured like the status bar does.
-  CursorInfo.line({required final CoordinateSetI startPos, required final CoordinateSetI endPos}) :
+  /// Length and angle of the line from pixel [startPos] to pixel [endPos], measured like the status bar does.
+  /// A snapped line passes the [angle] of its pattern.
+  CursorInfo.line({required final CoordinateSetI startPos, required final CoordinateSetI endPos, final double? angle}) :
       dimension = null,
-      length = _diagonal(width: (endPos.x - startPos.x).abs() + 1, height: (endPos.y - startPos.y).abs() + 1),
-      angle = calculateAngle(startPos: startPos, endPos: endPos);
-
-  static double _diagonal({required final int width, required final int height})
-  {
-    return sqrt((width * width).toDouble() + (height * height).toDouble());
-  }
+      length = lineLength(startPos: startPos, endPos: endPos),
+      angle = angle ?? calculateAngle(startPos: startPos, endPos: endPos);
 }

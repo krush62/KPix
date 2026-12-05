@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -26,6 +28,7 @@ import 'package:kpix/models/constraints/tool_line_constraints.dart';
 import 'package:kpix/models/history/history_state_type.dart';
 import 'package:kpix/models/palette_state.dart';
 import 'package:kpix/models/project_session.dart';
+import 'package:kpix/models/status_bar_data.dart';
 import 'package:kpix/painting/itool_painter.dart';
 import 'package:kpix/painting/line_painter.dart';
 import 'package:kpix/tool_options/line_options.dart';
@@ -386,6 +389,8 @@ void main()
       painter.calculate(drawParams: params);
 
       expect(painter.getCursorInfo(drawParams: params)!.length, closeTo(9.0, 1.0));
+      painter.setStatusBarData(drawParams: params);
+      expect(painter.statusBarData.dimension, CoordinateSetI(x: 9, y: 1), reason: "the status bar shows the chord too, not the pull");
     });
   });
 
@@ -404,9 +409,40 @@ void main()
 
       expect(painter.statusBarData.cursorPos, CoordinateSetI(x: 8, y: 5));
       expect(painter.statusBarData.dimension, CoordinateSetI(x: 7, y: 3));
-      expect(painter.statusBarData.angle, start);
+      expect(painter.statusBarData.angle, closeTo(atan2(2, 6) * 180 / pi, 1e-9));
       expect(painter.getCursorInfo(drawParams: params)!.length, isNotNull);
     });
+
+    for (final (bool snapped, bool shift) mode in <(bool, bool)>[(false, true), (true, false), (true, true)])
+    {
+      _lineTest("the status bar and the cursor info measure the line as it is drawn${mode.$1 ? ", snapped" : ""}${mode.$2 ? ", with shift" : ""}", (final ProjectSession projectSession, final DrawingLayerState layer) async
+      {
+        _options.integerAspectRatio.value = mode.$1;
+        final LinePainter painter = _painter();
+        final CoordinateSetI cursor = CoordinateSetI(x: 14, y: 10);
+        _click(painter: painter, layer: layer, at: CoordinateSetI(x: 9, y: 7));
+        _hotkeys.shiftNotifier.value = mode.$2;
+        final DrawingParameters params = toolParams(layer: layer, cursor: cursor);
+        painter.calculate(drawParams: params);
+        painter.setStatusBarData(drawParams: params);
+        final CursorInfo info = painter.getCursorInfo(drawParams: params)!;
+        final CoordinateSetI measured = painter.statusBarData.dimension!;
+        final double angle = painter.statusBarData.angle!;
+
+        _click(painter: painter, layer: layer, at: cursor);
+        await settle();
+        final Iterable<CoordinateSetI> points = colorsOf(layer: layer).keys;
+        final int width = points.map((final CoordinateSetI p) => p.x).reduce(max) - points.map((final CoordinateSetI p) => p.x).reduce(min) + 1;
+        final int height = points.map((final CoordinateSetI p) => p.y).reduce(max) - points.map((final CoordinateSetI p) => p.y).reduce(min) + 1;
+
+        expect(measured, CoordinateSetI(x: width, y: height));
+        expect(info.length, closeTo(lineLength(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: width - 1, y: height - 1)), 1e-9));
+        expect(painter.statusBarData.diagonal, info.length);
+        //5:3 snaps to 2:1
+        expect(angle, closeTo(mode.$1 ? atan2(1, 2) * 180 / pi : atan2(height - 1, width - 1) * 180 / pi, 1e-9));
+        expect(info.angle, angle);
+      });
+    }
 
     _lineTest("the cursor info knows a snapped line and one from the center", (final ProjectSession projectSession, final DrawingLayerState layer) async
     {

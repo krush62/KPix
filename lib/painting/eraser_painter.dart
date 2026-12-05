@@ -286,7 +286,15 @@ class EraserPainter extends IToolPainter
     statusBarData.cursorPos = drawParams.cursorPosNorm;
     if (_isInLineMode && drawParams.cursorPosNorm != null)
     {
-      setLineStatusBarData(startPos: _lastErasePosition!, endPos: drawParams.cursorPosNorm!);
+      if (_hotkeyManager.controlIsPressed)
+      {
+        final (:CoordinateSetI end, :double angle) = getIntegerRatioLineEnd(startPos: _lastErasePosition!, endPos: drawParams.cursorPosNorm!, angles: _lineOptions.angles);
+        setLineStatusBarData(startPos: _lastErasePosition!, endPos: end, angle: angle);
+      }
+      else
+      {
+        setLineStatusBarData(startPos: _lastErasePosition!, endPos: drawParams.cursorPosNorm!);
+      }
     }
   }
 

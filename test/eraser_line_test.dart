@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,7 @@ import 'package:kpix/painting/itool_painter.dart';
 import 'package:kpix/tool_options/tool_options.dart';
 import 'package:kpix/util/helpers/drawing_helper.dart';
 import 'package:kpix/util/helpers/geometry_helper.dart';
+import 'package:kpix/util/helpers/tool_geometry_helper.dart';
 import 'package:kpix/util/typedefs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -200,7 +202,7 @@ void main()
       painter.drawCursorOutline(drawParams: params);
       painter.setStatusBarData(drawParams: params);
       expect(painter.statusBarData.dimension, CoordinateSetI(x: 9, y: 5));
-      expect(painter.statusBarData.angle, start, reason: "the angle is measured from the last erased pixel");
+      expect(painter.statusBarData.angle, closeTo(atan2(4, 8) * 180 / pi, 1e-9), reason: "the angle is measured from the last erased pixel");
 
       hotkeyManager.shiftNotifier.value = false;
       painter.calculate(drawParams: params);
@@ -219,19 +221,27 @@ void main()
       final CoordinateSetI cursor = CoordinateSetI(x: 10, y: 5);
       final EraserPainter painter = EraserPainter(painterOptions: _painterOptions());
 
-      _click(painter: painter, layer: layer, at: CoordinateSetI(x: 2, y: 2));
+      final CoordinateSetI start = CoordinateSetI(x: 2, y: 2);
+      final CoordinateSetI lineEnd = getIntegerRatioLinePoints(startPos: start, endPos: cursor, size: 1, shape: PencilShape.round, angles: GetIt.I.get<ToolOptions>().lineOptions.angles).last;
+      expect(lineEnd, isNot(cursor), reason: "setup: the snapped line does not end at the cursor");
+
+      _click(painter: painter, layer: layer, at: start);
       hotkeyManager.shiftNotifier.value = true;
       hotkeyManager.controlNotifier.value = true;
-      _click(painter: painter, layer: layer, at: cursor);
-      await settle();
-
       final DrawingParameters params = _params(layer: layer, cursor: cursor, primaryDown: false);
       painter.calculate(drawParams: params);
       painter.setStatusBarData(drawParams: params);
-      final CoordinateSetI? nextStart = painter.statusBarData.angle;
-      expect(nextStart, isNotNull, reason: "setup: still in line mode");
-      expect(nextStart, isNot(cursor), reason: "the snapped line does not end at the cursor");
-      expect(layer.getDataEntry(coord: nextStart!), isNull, reason: "the next line starts on the last pixel this one erased");
+      expect(painter.statusBarData.dimension, CoordinateSetI(x: (lineEnd.x - start.x).abs() + 1, y: (lineEnd.y - start.y).abs() + 1), reason: "the status bar measures the snapped line");
+      expect(painter.statusBarData.angle, closeTo(atan2(1, 3) * 180 / pi, 1e-9), reason: "8:3 snaps to 3:1");
+
+      _click(painter: painter, layer: layer, at: cursor);
+      await settle();
+      expect(layer.getDataEntry(coord: lineEnd), isNull, reason: "setup: the line erased up to its end");
+
+      //the plain line from the next start shows where that start is
+      hotkeyManager.controlNotifier.value = false;
+      painter.calculate(drawParams: params);
+      expect(painter.linePreviewPoints, bresenham(start: lineEnd, end: cursor).toSet(), reason: "the next line starts on the last pixel this one erased");
     },);
   });
 }

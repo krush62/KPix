@@ -21,6 +21,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kpix/models/constraints/tool_pencil_constraints.dart';
+import 'package:kpix/tool_options/line_options.dart';
 import 'package:kpix/util/helpers/drawing_helper.dart';
 import 'package:kpix/util/helpers/geometry_helper.dart';
 import 'package:kpix/util/helpers/tool_geometry_helper.dart';
@@ -190,6 +191,22 @@ void main()
         getIntegerRatioLinePoints(startPos: _c(0, 0), endPos: _c(6, 3), size: 3, shape: PencilShape.square, angles: <AngleData>{AngleData(x: 2, y: 1)}).toList(),
         _unionOfStamps(shape: PencilShape.square, size: 3, positions: spine),
       );
+    });
+
+    test("a snapped line ends on the last pixel it draws, at the angle of its pattern", () {
+      final Set<AngleData> angles = LineOptions().angles;
+      for (int x = -20; x <= 20; x++)
+      {
+        for (int y = -20; y <= 20; y++)
+        {
+          final ({CoordinateSetI end, double angle}) measured = getIntegerRatioLineEnd(startPos: _c(3, -2), endPos: _c(3 + x, -2 + y), angles: angles);
+          final AngleData pattern = getClosestAngle(startPos: _c(3, -2), endPos: _c(3 + x, -2 + y), angles: angles)!;
+          expect(measured.end, getIntegerRatioLinePoints(startPos: _c(3, -2), endPos: _c(3 + x, -2 + y), size: 1, shape: PencilShape.round, angles: angles).last, reason: "towards ($x, $y)");
+          expect(measured.angle, closeTo(atan2(pattern.y, pattern.x) * 180 / pi, 1e-9), reason: "towards ($x, $y)");
+        }
+      }
+      //five 2:1 steps come closest, which reaches past the cursor
+      expect(getIntegerRatioLineEnd(startPos: _c(2, 2), endPos: _c(10, 7), angles: angles).end, _c(11, 6));
     });
   });
 

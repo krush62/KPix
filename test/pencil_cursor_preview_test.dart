@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,7 @@ import 'package:kpix/util/helpers/geometry_helper.dart';
 import 'package:kpix/util/typedefs.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/painter_harness.dart';
 import 'support/selection_harness.dart';
 
 KPixPainterOptions _painterOptions()
@@ -232,14 +234,70 @@ void main()
 
       expect(painter.statusBarData.cursorPos, lineEnd);
       expect(painter.statusBarData.dimension, CoordinateSetI(x: 4, y: 3));
-      expect(painter.statusBarData.diagonal, CoordinateSetI(x: 4, y: 3));
+      expect(painter.statusBarData.diagonal, closeTo(lineLength(startPos: lineStart, endPos: lineEnd), 1e-9));
       expect(painter.statusBarData.aspectRatio, CoordinateSetI(x: 4, y: 3));
-      expect(painter.statusBarData.angle, lineStart, reason: "the angle is measured from the last drawn pixel to the cursor");
+      expect(painter.statusBarData.angle, closeTo(atan2(2, 3) * 180 / pi, 1e-9), reason: "the angle is measured from the last drawn pixel to the cursor");
 
       hotkeyManager.shiftNotifier.value = false;
       painter.setStatusBarData(drawParams: _params(projectSession: projectSession, cursor: lineEnd, primaryDown: false));
       expect(painter.statusBarData.dimension, isNull, reason: "releasing shift leaves the line mode");
       expect(painter.statusBarData.angle, isNull, reason: "releasing shift leaves the line mode");
+    },);
+  });
+
+  testWidgets("a snapped line is measured as it is drawn", (final WidgetTester tester) async {
+    await withProject(tester: tester, canvasSize: CoordinateSetI(x: 20, y: 16), body: (final ProjectSession projectSession) async {
+      GetIt.I.get<ToolOptions>().pencilOptions.size.value = 1;
+      final HotkeyManager hotkeyManager = GetIt.I.get<HotkeyManager>();
+      final DrawingLayerState layer = layerAt(projectSession: projectSession, index: 0);
+      final CoordinateSetI cursor = CoordinateSetI(x: 10, y: 7);
+      final PencilPainter painter = PencilPainter(painterOptions: _painterOptions());
+      await _tick(painter: painter, projectSession: projectSession, cursor: CoordinateSetI(x: 2, y: 2), primaryDown: true);
+      await _tick(painter: painter, projectSession: projectSession, cursor: CoordinateSetI(x: 2, y: 2), primaryDown: false);
+      await settle();
+
+      hotkeyManager.shiftNotifier.value = true;
+      hotkeyManager.controlNotifier.value = true;
+      await _tick(painter: painter, projectSession: projectSession, cursor: cursor, primaryDown: false);
+      painter.setStatusBarData(drawParams: _params(projectSession: projectSession, cursor: cursor, primaryDown: false));
+      final CoordinateSetI? measured = painter.statusBarData.dimension;
+      final double? angle = painter.statusBarData.angle;
+
+      await _tick(painter: painter, projectSession: projectSession, cursor: cursor, primaryDown: true);
+      await _tick(painter: painter, projectSession: projectSession, cursor: cursor, primaryDown: false);
+      await settle();
+      final Iterable<CoordinateSetI> points = colorsOf(layer: layer).keys;
+
+      expect(measured, CoordinateSetI(
+        x: points.map((final CoordinateSetI p) => p.x).reduce(max) - points.map((final CoordinateSetI p) => p.x).reduce(min) + 1,
+        y: points.map((final CoordinateSetI p) => p.y).reduce(max) - points.map((final CoordinateSetI p) => p.y).reduce(min) + 1,),);
+      expect(angle, closeTo(atan2(1, 2) * 180 / pi, 1e-9), reason: "8:5 snaps to 2:1");
+      hotkeyManager.controlNotifier.value = false;
+      hotkeyManager.shiftNotifier.value = false;
+    },);
+  });
+
+  testWidgets("the next line starts where a wide line ended", (final WidgetTester tester) async {
+    await withProject(tester: tester, canvasSize: CoordinateSetI(x: 20, y: 16), body: (final ProjectSession projectSession) async {
+      GetIt.I.get<ToolOptions>().pencilOptions.size.value = 3;
+      final HotkeyManager hotkeyManager = GetIt.I.get<HotkeyManager>();
+      final CoordinateSetI lineEnd = CoordinateSetI(x: 8, y: 2);
+      final CoordinateSetI cursor = CoordinateSetI(x: 8, y: 6);
+      final PencilPainter painter = PencilPainter(painterOptions: _painterOptions());
+      await _tick(painter: painter, projectSession: projectSession, cursor: CoordinateSetI(x: 2, y: 2), primaryDown: true);
+      await _tick(painter: painter, projectSession: projectSession, cursor: CoordinateSetI(x: 2, y: 2), primaryDown: false);
+      await settle();
+
+      hotkeyManager.shiftNotifier.value = true;
+      await _tick(painter: painter, projectSession: projectSession, cursor: lineEnd, primaryDown: false);
+      await _tick(painter: painter, projectSession: projectSession, cursor: lineEnd, primaryDown: true);
+      await _tick(painter: painter, projectSession: projectSession, cursor: lineEnd, primaryDown: false);
+      await settle();
+      await _tick(painter: painter, projectSession: projectSession, cursor: cursor, primaryDown: false);
+      painter.setStatusBarData(drawParams: _params(projectSession: projectSession, cursor: cursor, primaryDown: false));
+
+      expect(painter.statusBarData.dimension, CoordinateSetI(x: 1, y: 5), reason: "measured from the end of the last line, not from the edge of its brush");
+      hotkeyManager.shiftNotifier.value = false;
     },);
   });
 }

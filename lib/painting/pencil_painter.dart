@@ -226,7 +226,7 @@ class PencilPainter extends IToolPainter
               _drawingPixels.clear();
               _cursorContentDirty = true;
             }
-            _lastDrawingPosition = CoordinateSetI.from(other: linePoints.last);
+            _lastDrawingPosition = _lineEnd(cursorPos: drawParams.cursorPosNorm!).$1;
           }
           _isLineDrawing = false;
         }
@@ -305,6 +305,17 @@ class PencilPainter extends IToolPainter
     strokeOutline(drawParams: drawParams, path: pixelOutlinePath(drawParams: drawParams, coords: _contentPoints));
   }
 
+  /// The last pixel of the line mode's line to [cursorPos], and the angle of a snapped line's pattern.
+  (CoordinateSetI, double?) _lineEnd({required final CoordinateSetI cursorPos})
+  {
+    if (!_hotkeyManager.controlIsPressed)
+    {
+      return (CoordinateSetI.from(other: cursorPos), null);
+    }
+    final (:CoordinateSetI end, :double angle) = getIntegerRatioLineEnd(startPos: _lastDrawingPosition!, endPos: cursorPos, angles: _lineOptions.angles);
+    return (end, angle);
+  }
+
   @override
   void setStatusBarData({required final DrawingParameters drawParams})
   {
@@ -312,7 +323,8 @@ class PencilPainter extends IToolPainter
       statusBarData.cursorPos = drawParams.cursorPosNorm;
       if (_isInLineMode && drawParams.cursorPosNorm != null)
       {
-        setLineStatusBarData(startPos: _lastDrawingPosition!, endPos: drawParams.cursorPosNorm!);
+        final (CoordinateSetI endPos, double? angle) = _lineEnd(cursorPos: drawParams.cursorPosNorm!);
+        setLineStatusBarData(startPos: _lastDrawingPosition!, endPos: endPos, angle: angle);
       }
   }
 

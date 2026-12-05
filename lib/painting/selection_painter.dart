@@ -402,7 +402,8 @@ class SelectionPainter extends IToolPainter
       {
         final int width = (selectionStart.x - selectionEnd.x).abs() + 1;
         final int height = (selectionStart.y - selectionEnd.y).abs() + 1;
-        statusBarData.aspectRatio = statusBarData.diagonal = statusBarData.dimension = CoordinateSetI(x: width, y: height);
+        statusBarData.aspectRatio = statusBarData.dimension = CoordinateSetI(x: width, y: height);
+        statusBarData.diagonal = boxDiagonal(width: width, height: height);
       }
     }
   }

@@ -567,9 +567,9 @@ void main()
 
       status.setStatusBarCursorPosition(coords: CoordinateSetI(x: 12, y: 34));
       status.setStatusBarToolDimension(width: 5, height: 6);
-      status.setStatusBarToolDiagonal(3, 4);
+      status.setStatusBarToolDiagonal(5.0);
       status.setStatusBarToolAspectRatio(width: 8, height: 4);
-      status.setStatusBarToolAngle(startPos: CoordinateSetI(x: 0, y: 0), endPos: CoordinateSetI(x: 5, y: 0));
+      status.setStatusBarToolAngle(angle: 0.0);
       await tester.pump();
 
       expect(find.text("12,34"), findsOneWidget);

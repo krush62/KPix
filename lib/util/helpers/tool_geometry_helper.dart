@@ -350,6 +350,27 @@ CoordinateSetI getIntegerRatioSnappedPoint({required final CoordinateSetI startP
   return CoordinateSetI(x: startPos.x + (factor * closestAngle.x), y: startPos.y + (factor * closestAngle.y));
 }
 
+/// The last pixel of the spine [getIntegerRatioLinePoints] draws (it can stop short of [endPos]) and the angle of its pattern.
+({CoordinateSetI end, double angle}) getIntegerRatioLineEnd({required final CoordinateSetI startPos, required final CoordinateSetI endPos, required final Set<AngleData> angles})
+{
+  assert(angles.isNotEmpty);
+  final AngleData? pattern = getClosestAngle(startPos: startPos, endPos: endPos, angles: angles);
+  if (pattern == null) //should never happen
+  {
+    return (end: CoordinateSetI.from(other: endPos), angle: calculateAngle(startPos: startPos, endPos: endPos));
+  }
+  //same pattern count as the walk in getIntegerRatioLinePoints: the one closest to the end, at least one
+  final bool xIsMajor = pattern.x.abs() > pattern.y.abs();
+  final int dx = endPos.x - startPos.x + (xIsMajor ? pattern.x.sign : 0);
+  final int dy = endPos.y - startPos.y + (xIsMajor ? 0 : pattern.y.sign);
+  final int lengthSquared = (pattern.x * pattern.x) + (pattern.y * pattern.y);
+  final int count = max(1, (2 * ((dx * pattern.x) + (dy * pattern.y)) + lengthSquared) ~/ (2 * lengthSquared));
+  return (
+    end: CoordinateSetI(x: startPos.x + (count * pattern.x) - pattern.x.sign, y: startPos.y + (count * pattern.y) - pattern.y.sign),
+    angle: calculateAngle(startPos: CoordinateSetI.zero(), endPos: CoordinateSetI(x: pattern.x, y: pattern.y)),
+  );
+}
+
 Set<CoordinateSetI> getIntegerRatioLinePoints({required final CoordinateSetI startPos, required final CoordinateSetI endPos, required final int size, required final PencilShape shape, required final Set<AngleData> angles})
 {
   Set<CoordinateSetI> linePoints = <CoordinateSetI>{};

@@ -160,6 +160,26 @@ double calculateAngle({required final CoordinateSetI startPos, required final Co
   return angleInDegrees;
 }
 
+/// Diagonal of a box of [width] by [height] pixels.
+double boxDiagonal({required final int width, required final int height})
+{
+  return sqrt((width * width).toDouble() + (height * height).toDouble());
+}
+
+/// Length of the pixel line from pixel [startPos] to pixel [endPos], measured along it from edge to edge.
+double lineLength({required final CoordinateSetI startPos, required final CoordinateSetI endPos})
+{
+  final int dx = (endPos.x - startPos.x).abs();
+  final int dy = (endPos.y - startPos.y).abs();
+  if (dx == 0 && dy == 0)
+  {
+    return 1.0;
+  }
+  //the end pixels' centers plus one pixel's extent along the line
+  final double centerDistance = sqrt((dx * dx).toDouble() + (dy * dy).toDouble());
+  return centerDistance + ((dx + dy) / centerDistance);
+}
+
 /// Returns true if the point is on the line segment.
 bool _isPointOnLineSegment({required final CoordinateSetI p, required final CoordinateSetI a, required final CoordinateSetI b, final double epsilon = 1e-6})
 {

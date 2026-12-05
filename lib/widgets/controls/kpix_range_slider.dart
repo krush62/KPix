@@ -18,6 +18,7 @@
 
 
 import 'package:flutter/gestures.dart';
+import 'package:kpix/widgets/controls/kpix_slider.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A ranged slider with the value displayed inside the bar.
@@ -120,13 +121,16 @@ class _KPixRangeSliderState extends State<KPixRangeSlider>
             child: Stack(
               alignment: Alignment.center,
               children: <Widget>[
-                RangeSlider(
-                  values: widget.values,
-                  onChanged: widget.onChanged,
-                  onChangeEnd: widget.onChangedEnd,
-                  divisions: widget.divisions,
-                  min: widget.min,
-                  max: widget.max,
+                withOwnOverlay(
+                  enabled: widget.onChanged != null,
+                  slider: RangeSlider(
+                    values: widget.values,
+                    onChanged: widget.onChanged,
+                    onChangeEnd: widget.onChangedEnd,
+                    divisions: widget.divisions,
+                    min: widget.min,
+                    max: widget.max,
+                  ),
                 ),
                 Positioned.fill(
                   child: Center(

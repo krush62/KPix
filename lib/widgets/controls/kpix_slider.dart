@@ -22,6 +22,14 @@ import 'package:material_ui/material_ui.dart';
 
 final List<Color> _rainbowColors = List<Color>.generate(360, (final int hue) => KHSV(h: hue.toDouble(), s: 0.5, v: 0.7).toColor());
 
+/// Material sliders always show their value indicator in the nearest [Overlay]. Hosting it in the slider's own overlay
+/// hides it together with the slider; an orphaned indicator breaks the accessibility tree on desktop.
+/// Flipping [enabled] moves the indicator's semantics parent, which desktop cannot follow, so the slider is rebuilt.
+Widget withOwnOverlay({required final Widget slider, required final bool enabled})
+{
+  return Overlay.wrap(clipBehavior: Clip.none, alwaysSizeToContent: true, child: KeyedSubtree(key: ValueKey<bool>(enabled), child: slider));
+}
+
 /// A slider with the value displayed inside the bar.
 class KPixSlider extends StatefulWidget {
   final double value;
@@ -142,13 +150,16 @@ class _KPixSliderState extends State<KPixSlider>
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
-                  Slider(
-                    value: widget.value,
-                    min: widget.min,
-                    max: widget.max,
-                    onChanged: widget.onChanged,
-                    onChangeEnd: widget.onChangedEnd,
-                    divisions: widget.divisions,
+                  withOwnOverlay(
+                    enabled: widget.onChanged != null,
+                    slider: Slider(
+                      value: widget.value,
+                      min: widget.min,
+                      max: widget.max,
+                      onChanged: widget.onChanged,
+                      onChangeEnd: widget.onChangedEnd,
+                      divisions: widget.divisions,
+                    ),
                   ),
                   if (gradient == null) Positioned.fill(
                     child: Center(

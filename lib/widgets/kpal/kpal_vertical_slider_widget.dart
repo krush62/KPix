@@ -61,13 +61,16 @@ class _KPalVerticalSliderWidgetState extends State<KPalVerticalSliderWidget> {
                     elevation: 10,
                     shadowColor: Theme.of(context).primaryColor,
                     borderRadius: const BorderRadius.all(Radius.circular(10)),
-                    child: Slider(
-                      value: value.toDouble(),
-                      min: widget.limits.min.toDouble(),
-                      max: widget.limits.max.toDouble(),
-                      onChanged: (final double newValue) {
-                        widget.valueNotifier.value = newValue.round();
-                      },
+                    child: withOwnOverlay(
+                      enabled: true,
+                      slider: Slider(
+                        value: value.toDouble(),
+                        min: widget.limits.min.toDouble(),
+                        max: widget.limits.max.toDouble(),
+                        onChanged: (final double newValue) {
+                          widget.valueNotifier.value = newValue.round();
+                        },
+                      ),
                     ),
                   );
                 },

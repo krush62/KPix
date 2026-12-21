@@ -12,8 +12,8 @@
 ![pull-requests](https://img.shields.io/github/issues-pr-raw/krush62/KPix)
 ![license](https://img.shields.io/github/license/krush62/KPix)
 
-![screenshot04](imgs/screenshot_04.png)
-*Application Screenshot, Artwork created by krush62*
+![screenshot04](imgs/screenshot_05.png)
+*application screenshot, artwork created by krush62, inspired by Lyubov Popova*
 
 # Contents
 
@@ -54,7 +54,7 @@ I eventually decided to polish the app and release it to the public. Because I a
 I am a professional developer and frequently use AI in my daily work, but KPix' code is mostly human-written. This project was started way before the rise of LLMs, and I wanted to keep it that way to ensure I fully understand everything I am responsible for. To me, that is essential for being proud of my work. I am using Claude for identifying errors, creating tests and performing documentation tasks.
 
 ## More Information
-You might also want to read the [F.A.Q.](faq.md) or watch the (slightly outdated) [feature overview video](https://youtu.be/Vcz6QdcY5tY).
+You might also want to read the [F.A.Q.](faq.md) or watch the (quite outdated) [feature overview video](https://youtu.be/Vcz6QdcY5tY).
 
 # Features
 ## Drawing Tools
